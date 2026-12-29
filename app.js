@@ -38,24 +38,62 @@ function output(){
  input.connect(master);input.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(master);
  return input;
 }
-function tone(freq,dur=.55,type='triangle',vol=.35,slideTo=null){
- const ctx=ensureAudio(),osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime;
+function tone(freq,dur=.55,type='triangle',vol=.35,slideTo=null,delay=0){
+ const ctx=ensureAudio(),osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+delay;
  osc.type=type;osc.frequency.setValueAtTime(freq,t);
  if(slideTo)osc.frequency.exponentialRampToValueAtTime(slideTo,t+dur*.8);
  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(vol,t+.02);
  gain.gain.exponentialRampToValueAtTime(.001,t+dur);
  osc.connect(gain);gain.connect(output());osc.start(t);osc.stop(t+dur+.05);
 }
-function noise(dur,filterFreq,vol=.25,type='highpass'){
+function noise(dur,filterFreq,vol=.25,type='highpass',delay=0){
  const ctx=ensureAudio(),len=ctx.sampleRate*dur,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
  src.buffer=buf;filter.type=type;filter.frequency.value=filterFreq;gain.gain.value=vol;
- src.connect(filter);filter.connect(gain);gain.connect(output());src.start();
+ src.connect(filter);filter.connect(gain);gain.connect(output());src.start(ctx.currentTime+delay);
+}
+const BIRD_NAMES={tui:'Tūī',korimako:'Korimako (bellbird)',ruru:'Ruru (morepork)',kakapo:'Kākāpō',kiwi:'Kiwi',piwakawaka:'Pīwakawaka (fantail)',kea:'Kea',weka:'Weka'};
+function playBirdVoice(name,f){
+ if(name==='korimako'){
+  // Clear bell-like descending phrase, with a soft harmonic on each note.
+  [[3,.34,0],[2.5,.3,.16],[2,.42,.32]].forEach(([m,d,delay])=>{
+   tone(f*m,d,'sine',.3,f*m*.94,delay);
+   tone(f*m*2,d*.7,'sine',.08,null,delay);
+  });
+ }else if(name==='ruru'){
+  // Soft low two-note "more-pork", second note a step lower.
+  tone(f*.5,.42,'sine',.42,f*.48,0);
+  tone(f*.45,.55,'sine',.38,f*.42,.5);
+ }else if(name==='kakapo'){
+  // Deep resonant booms, felt as much as heard. Volume kept gentle.
+  [0,.55,1.1].forEach(delay=>{
+   tone(f*.25,.6,'sine',.55,f*.22,delay);
+   tone(f*.5,.45,'sine',.12,null,delay);
+  });
+ }else if(name==='kiwi'){
+  // Shrill repeated ascending whistles: kee-wee, kee-wee.
+  [0,.34,.68].forEach(delay=>tone(f*2.4,.26,'sine',.24,f*3.2,delay));
+ }else if(name==='piwakawaka'){
+  // Rapid bright chatter, like a fantail scolding from a fence post.
+  [0,.09,.18,.27,.38].forEach((delay,i)=>tone(f*(i%2?2.7:3.1),.08,'sine',.2,f*2.4,delay));
+ }else if(name==='kea'){
+  // Descending mountain screech: keee-aa.
+  tone(f*2.2,.55,'sawtooth',.1,f*1.1,0);
+  tone(f*2.21,.55,'triangle',.16,f*1.1,0);
+  noise(.4,2600,.05,'bandpass',0);
+ }else if(name==='weka'){
+  // Loud repeated coo-eet squawks.
+  [0,.3,.6].forEach(delay=>{
+   tone(f*1.4,.2,'square',.1,f*1.05,delay);
+   tone(f*1.41,.2,'triangle',.2,f*1.05,delay);
+  });
+ }
 }
 function playNote(i,record=true){
  const note=NOTES[i];if(!note)return;
  if(voice==='tui'){tone(note.freq*2,.28,'sine',.28,note.freq*2.6);setTimeout(()=>tone(note.freq*2.4,.22,'sine',.2,note.freq*1.8),110);}
+ else if(BIRD_NAMES[voice])playBirdVoice(voice,note.freq);
  else if(voice==='space')tone(note.freq,.8,'sawtooth',.16,note.freq*1.01);
  else if(voice==='underwater')tone(note.freq,.7,'sine',.38,note.freq*.82);
  else tone(note.freq,.6,'triangle',.36);
@@ -70,6 +108,7 @@ function playDrum(id,record=true){
  if(record)recordEvent({type:'drum',id});
 }
 function flashKey(i){
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  document.querySelectorAll(`[data-note="${i}"]`).forEach(el=>{el.classList.add('playing');setTimeout(()=>el.classList.remove('playing'),220);});
 }
 function keyButtons(container,small=false){
@@ -100,10 +139,19 @@ drumBtns.forEach((btn,idx)=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();drumBtns[(idx-1+drumBtns.length)%drumBtns.length].focus();}
  });
 });
-document.querySelectorAll('.voice').forEach(btn=>btn.addEventListener('click',()=>{
- voice=btn.dataset.voice;
- document.querySelectorAll('.voice').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',b===btn);});
-}));
+const voiceBtns=[...document.querySelectorAll('.voice')];
+voiceBtns.forEach((btn,idx)=>{
+ btn.addEventListener('click',()=>{
+  voice=btn.dataset.voice;
+  voiceBtns.forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',b===btn);});
+  const st=document.getElementById('birdStatus');
+  if(st)st.textContent=BIRD_NAMES[voice]?BIRD_NAMES[voice]+' voice on. Play the keys and hear it call.':'Voice changed. Native birds are in the row above the keys.';
+ });
+ btn.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();voiceBtns[(idx+1)%voiceBtns.length].focus();}
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();voiceBtns[(idx-1+voiceBtns.length)%voiceBtns.length].focus();}
+ });
+});
 const echoBtn=document.getElementById('echoToggle');
 echoBtn.addEventListener('click',()=>{echoOn=!echoOn;echoBtn.textContent=echoOn?'Echo cave on':'Echo cave off';echoBtn.classList.toggle('active',echoOn);echoBtn.setAttribute('aria-pressed',echoOn);});
 document.addEventListener('keydown',e=>{
@@ -115,6 +163,42 @@ function playTuneNotes(notes,gap=430){
  notes.forEach((n,idx)=>setTimeout(()=>playNote(n-1,false),idx*gap));
 }
 document.getElementById('playTune').addEventListener('click',()=>playTuneNotes(TUNES.tui.notes));
+/* Dawn chorus: native bird phrases recreated on the piano voice */
+const CHORUS=[
+ {at:0,label:'Ruru says more-pork',notes:[[0,.5,.5],[0,.45,.6,.55]]},
+ {at:1400,label:'Korimako rings like a bell',notes:[[4,2,.4],[6,2,.4,.22],[7,2,.55,.44],[6,2,.5,.72]]},
+ {at:2600,label:'Tūī answers back',notes:[[7,1.5,.3],[5,1.5,.25,.3],[7,1.5,.3,.55],[4,1.5,.45,.9]]},
+ {at:3900,label:'Pīwakawaka chatters',notes:[[7,2,.16],[6,2,.16,.14],[7,2,.16,.28],[6,2,.16,.42],[7,2,.3,.58]]},
+ {at:4900,label:'Kea calls from the mountains',notes:[[7,1,.7],[5,1,.7,.45],[3,1,.9,.95]]},
+ {at:6500,label:'Weka squawks coo-eet',notes:[[3,1,.3],[3,1,.3,.38],[2,1,.45,.76]]},
+ {at:7700,label:'Kiwi whistles kee-wee',notes:[[4,2,.3],[6,2,.3,.32],[7,2,.45,.64]]},
+ {at:9000,label:'Kākāpō booms underneath it all',notes:[[0,.25,1.1],[0,.25,1.3,.8]]}
+];
+let chorusTimers=[],chorusPlaying=false;
+const chorusBtn=document.getElementById('dawnChorus'),birdStatus=document.getElementById('birdStatus');
+function pianoTone(freq,dur=.55){
+ tone(freq,dur,'triangle',.34);
+ tone(freq*2,dur*.6,'sine',.08);
+ tone(freq*3,dur*.35,'sine',.03);
+}
+function stopChorus(message){
+ chorusTimers.forEach(clearTimeout);chorusTimers=[];chorusPlaying=false;
+ if(chorusBtn){chorusBtn.textContent='▶ Hear the birds: dawn chorus';chorusBtn.setAttribute('aria-pressed','false');}
+ if(message&&birdStatus)birdStatus.textContent=message;
+}
+if(chorusBtn)chorusBtn.addEventListener('click',()=>{
+ ensureAudio();
+ if(chorusPlaying){stopChorus('Dawn chorus stopped. Pick a bird and play the keys yourself.');return;}
+ chorusPlaying=true;
+ chorusBtn.textContent='■ Stop the dawn chorus';chorusBtn.setAttribute('aria-pressed','true');
+ CHORUS.forEach(phrase=>{
+  chorusTimers.push(setTimeout(()=>{if(birdStatus)birdStatus.textContent=phrase.label+'.';},phrase.at));
+  phrase.notes.forEach(([i,mult,dur,delay=0])=>{
+   chorusTimers.push(setTimeout(()=>{pianoTone(NOTES[i].freq*mult,dur);flashKey(i);},phrase.at+delay*1000));
+  });
+ });
+ chorusTimers.push(setTimeout(()=>stopChorus('That was the dawn chorus, recreated on piano. Pick a bird voice and answer them.'),10800));
+});
 let recording=false,loopEvents=[],recordStart=0,loopTimer=null,loopLength=0;
 const recordBtn=document.getElementById('recordLoop'),stopBtn=document.getElementById('stopLoop'),loopStatus=document.getElementById('loopStatus');
 function recordEvent(ev){if(recording)loopEvents.push({...ev,at:performance.now()-recordStart});}

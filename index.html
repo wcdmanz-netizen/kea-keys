@@ -35,7 +35,7 @@
   <section id="play" class="section" aria-labelledby="playHeading">
     <p class="kicker">Playground</p>
     <h2 id="playHeading">All four weeks, in your browser</h2>
-    <p>Tap a key. Keys, drums, silly voices, echo and loop. On a computer, keys A S D F G H J K play too, Tab reaches every key and drum, Enter or Space plays it, and arrow keys move between keys. Volume is kept gentle, like the real one will be.</p>
+    <p>Tap a key. Keys, drums, native bird voices, silly synth voices, echo and loop. On a computer, keys A S D F G H J K play too, Tab reaches every key and drum, Enter or Space plays it, and arrow keys move between keys. Volume is kept gentle, like the real one will be.</p>
     <div class="keyboard-card" role="group" aria-label="Playable Kea Keys keyboard">
       <div class="voice-row" role="group" aria-label="Voice">
         <button type="button" class="chip voice active" data-voice="keys" aria-pressed="true">Keys</button>
@@ -44,10 +44,22 @@
         <button type="button" class="chip voice" data-voice="underwater" aria-pressed="false">Underwater</button>
         <button type="button" class="chip" id="echoToggle" aria-pressed="false">Echo cave off</button>
       </div>
+      <div class="bird-row" role="group" aria-labelledby="birdVoicesLabel">
+        <span class="bird-label" id="birdVoicesLabel">Native birds:</span>
+        <button type="button" class="chip voice bird" data-voice="korimako" aria-pressed="false" aria-label="Korimako, bellbird voice">Korimako</button>
+        <button type="button" class="chip voice bird" data-voice="ruru" aria-pressed="false" aria-label="Ruru, morepork voice">Ruru</button>
+        <button type="button" class="chip voice bird" data-voice="kakapo" aria-pressed="false" aria-label="Kākāpō boom voice">Kākāpō boom</button>
+        <button type="button" class="chip voice bird" data-voice="kiwi" aria-pressed="false" aria-label="Kiwi call voice">Kiwi</button>
+        <button type="button" class="chip voice bird" data-voice="piwakawaka" aria-pressed="false" aria-label="Pīwakawaka, fantail voice">Pīwakawaka</button>
+        <button type="button" class="chip voice bird" data-voice="kea" aria-pressed="false" aria-label="Kea call voice">Kea</button>
+        <button type="button" class="chip voice bird" data-voice="weka" aria-pressed="false" aria-label="Weka call voice">Weka</button>
+      </div>
+      <p class="small light-text bird-status" id="birdStatus" role="status" aria-live="polite">Pick a native bird, then play the keys. Tūī is up with the other voices. Drums and synth stay right where they are.</p>
       <div class="keys" id="mainKeys" role="group" aria-label="Keyboard notes"></div>
       <div class="drums" id="drums" role="group" aria-label="Drum pads"></div>
       <div class="play-actions">
         <button type="button" class="button light" id="playTune">▶ Kea Answers the Tūī</button>
+        <button type="button" class="button light" id="dawnChorus" aria-pressed="false">▶ Hear the birds: dawn chorus</button>
         <button type="button" class="button record" id="recordLoop" aria-pressed="false">● Record a loop</button>
         <button type="button" class="button light" id="stopLoop" hidden>Stop loop</button>
       </div>

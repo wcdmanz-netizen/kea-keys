@@ -142,3 +142,11 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
  .key,.drum,.chip,.button,.badge,.dot{border:2px solid ButtonText;forced-color-adjust:none}
  :focus-visible{outline:3px solid Highlight}
 }
+
+/* Native bird voices */
+.bird-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px}
+.bird-label{color:#fff8ec;font-weight:900;margin-right:2px}
+.chip.bird{background:#274e13;color:#fff8ec;box-shadow:inset 0 0 0 2px #8fbf6f}
+.chip.bird.active{background:#ffc61a;color:#26332a;box-shadow:inset 0 0 0 2px #fff8ec}
+.bird-status{margin:0 0 14px}
+@media (max-width:560px){.bird-label{flex:1 1 100%}.chip.bird{flex:1 1 calc(50% - 8px)}}
